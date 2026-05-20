@@ -2,6 +2,8 @@
 
 This organization is the home for code, analysis, and tooling produced by the Energy Resources Planning & Engineering (ERPE) group at [Tacoma Power](https://www.mytpu.org/tacoma-power/).
 
+We work on the [Integrated Resources Plan](https://www.mytpu.org/about-tpu/services/power/integrated-resource-plan/), provide inputs for the [Conservation Potential Assessment](https://www.mytpu.org/wp-content/uploads/Tacoma-Power-2023-CPA-Report-_-FINAL.pdf) amongst many other internal research needs relating to long-term planning. 
+
 ## What we do here
 
 - **CI/CD for data and modeling work** — repos in this org use shared workflow templates to run automated lint, tests, and notebook checks on every merge to `main`.
