@@ -1,0 +1,167 @@
+name: Polyglot CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  hygiene:
+    name: Basic hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Note
+        run: echo "Advisory checks only. See language-specific jobs."
+
+  python:
+    name: "Python (uv: lint/tests)"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect Python files
+        id: detect
+        run: |
+          if find . \( -name '*.py' -o -name 'pyproject.toml' -o -name 'requirements*.txt' \) -print -quit | grep -q .; then
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.detect.outputs.has_files == 'true'
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v1
+        if: steps.detect.outputs.has_files == 'true'
+      - name: uv sync
+        if: steps.detect.outputs.has_files == 'true'
+        run: |
+          if [ -f pyproject.toml ]; then
+            uv sync --all-extras --dev
+          elif ls requirements*.txt >/dev/null 2>&1; then
+            uv venv
+            uv pip install -r requirements.txt || true
+            if [ -f requirements-dev.txt ]; then uv pip install -r requirements-dev.txt; fi
+          fi
+      - name: Lint
+        if: steps.detect.outputs.has_files == 'true'
+        run: |
+          uvx ruff check --output-format=github .
+          uvx black --check .
+      - name: Tests
+        if: steps.detect.outputs.has_files == 'true'
+        run: |
+          if [ -d tests ]; then uv run -m pytest -q || true; fi
+
+  rust:
+    name: Rust (fmt/clippy/tests)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect Rust files
+        id: detect
+        run: |
+          if find . -name 'Cargo.toml' -print -quit | grep -q .; then
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions-rs/toolchain@v1
+        if: steps.detect.outputs.has_files == 'true'
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+          override: true
+      - name: Format check
+        if: steps.detect.outputs.has_files == 'true'
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        if: steps.detect.outputs.has_files == 'true'
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Tests
+        if: steps.detect.outputs.has_files == 'true'
+        run: cargo test --all --all-features --no-fail-fast
+
+  r:
+    name: R (lintr/styler)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect R files
+        id: detect
+        run: |
+          if find . \( -name '*.R' -o -name 'DESCRIPTION' -o -name '*.Rproj' \) -print -quit | grep -q .; then
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: r-lib/actions/setup-r@v2
+        if: steps.detect.outputs.has_files == 'true'
+      - name: Install lintr/styler
+        if: steps.detect.outputs.has_files == 'true'
+        run: |
+          Rscript -e 'install.packages(c("lintr","styler"), repos="https://cloud.r-project.org")'
+      - name: Lint
+        if: steps.detect.outputs.has_files == 'true'
+        run: |
+          Rscript -e 'l <- lintr::lint_dir(); if (length(l) > 0) { print(l); quit(status=1) }'
+      - name: Style check (dry-run)
+        if: steps.detect.outputs.has_files == 'true'
+        run: |
+          Rscript -e 'styler::style_dir(dry = "fail")'
+
+  julia:
+    name: Julia (Pkg.test if present)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect Julia files
+        id: detect
+        run: |
+          if find . -name 'Project.toml' -print -quit | grep -q .; then
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: julia-actions/setup-julia@v2
+        if: steps.detect.outputs.has_files == 'true'
+        with:
+          version: '1'
+      - name: Instantiate + tests (if any)
+        if: steps.detect.outputs.has_files == 'true'
+        run: |
+          julia -e 'using Pkg; Pkg.instantiate(); isdir("test") && Pkg.test()'
+
+  notebooks:
+    name: Notebook output check
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect notebooks
+        id: detect
+        run: |
+          if find . -name '*.ipynb' -print -quit | grep -q .; then
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.detect.outputs.has_files == 'true'
+        with:
+          python-version: "3.11"
+      - name: Check for committed outputs
+        if: steps.detect.outputs.has_files == 'true'
+        run: |
+          python -m pip install -U pip
+          pip install nbstripout
+          nbstripout --check . || echo "Notebook outputs found (advisory)."

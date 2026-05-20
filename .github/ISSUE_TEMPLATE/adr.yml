@@ -1,0 +1,24 @@
+name: ADR (Decision Record)
+description: Record a technical decision
+labels: [adr]
+body:
+  - type: input
+    id: decision
+    attributes:
+      label: Decision (short name)
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+  - type: textarea
+    id: chosen
+    attributes:
+      label: Chosen because
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact (code, ops, users)

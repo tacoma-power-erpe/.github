@@ -1,0 +1,41 @@
+name: RFC (Design/Spec)
+description: 1–2 page design for review
+labels: [rfr, rfc]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Title
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: 2–3 sentences
+  - type: textarea
+    id: causal
+    attributes:
+      label: Causal hypothesis and assumptions
+  - type: textarea
+    id: data
+    attributes:
+      label: Data sources and provenance
+  - type: textarea
+    id: approach
+    attributes:
+      label: Approach (baseline, proposed, alternatives)
+  - type: textarea
+    id: eval
+    attributes:
+      label: Evaluation (metrics, success criteria)
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks (leakage, bias, privacy) and mitigations
+  - type: textarea
+    id: rollout
+    attributes:
+      label: Rollout/monitoring/ownership
+  - type: textarea
+    id: asks
+    attributes:
+      label: Open questions and asks for review
