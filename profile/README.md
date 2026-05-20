@@ -12,7 +12,7 @@ We work on the [Integrated Resources Plan](https://www.mytpu.org/about-tpu/servi
 
 ## Getting access
 
-Membership is managed by the ERPE team. To request access, contact Connor Lennon
+Membership is managed by the ERP&E team. To request access, contact Connor Lennon, Greg Brunkhorst or Rachel Clark
 
 ## Repo conventions
 
